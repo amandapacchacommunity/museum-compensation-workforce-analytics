@@ -1,108 +1,348 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Project3 — Museum Compensation Dashboard</title>
-  <link rel="stylesheet" href="dashboard.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Museum Compensation Analysis Dashboard</title>
+<meta name="description" content="Simulated compensation and workforce review for a Manhattan museum with a $250M operating budget, FY2022–FY2024.">
+<style>
+  /* Palette sampled from the reference image: sea-glass teal, mist, deep teal, signal orange */
+  :root{
+    --mist:#e7f0f1;        /* page background */
+    --glass:#f5f9f9;       /* cards */
+    --sea:#a9c6cc;         /* image background tone */
+    --sea-2:#80abb3;       /* muted teal */
+    --teal:#557f7e;        /* mid teal */
+    --deep:#26554a;        /* deep teal */
+    --ink:#16302c;         /* text */
+    --ink-2:#4b625e;       /* secondary text */
+    --orange:#ea5812;      /* signal accent (graphics) */
+    --orange-ink:#b8410a;  /* orange for small text (AA on light bg) */
+    --apricot:#f4a37a;     /* soft orange */
+    --stone:#91857f;       /* warm grey */
+    --line:#c9dadd;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(22,48,44,.06),0 8px 24px rgba(22,48,44,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--mist);color:var(--ink);
+    font:16px/1.55 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--deep)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* Hero */
+  header.hero{background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(234,88,18,.18), transparent 60%),
+      linear-gradient(160deg,#9dbcc2 0%,#b9d0d5 55%,#cfe0e3 100%);
+    padding:56px 0 88px;border-bottom:1px solid var(--line)}
+  .eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    font-weight:600;color:var(--deep);background:rgba(245,249,249,.7);padding:6px 12px;border-radius:999px}
+  .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--orange);display:inline-block}
+  h1{font-family:"Fraunces","Iowan Old Style","Georgia",serif;font-weight:500;font-size:clamp(34px,5vw,58px);
+    line-height:1.05;letter-spacing:-.02em;margin:18px 0 14px;max-width:820px}
+  h1 em{font-style:italic;color:var(--orange-ink)}
+  .lede{font-size:18px;color:var(--ink-2);max-width:680px;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:22px;font-size:14px;color:var(--ink-2)}
+  .meta b{color:var(--ink)}
+
+  /* Controls */
+  .controls{position:sticky;top:0;z-index:5;margin-top:-34px}
+  .bar{background:rgba(245,249,249,.92);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;
+    box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 12px 10px 22px}
+  .bar label{font-size:13px;font-weight:600;color:var(--ink-2)}
+  .seg{display:inline-flex;background:var(--mist);border-radius:999px;padding:3px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;cursor:pointer;color:var(--ink-2)}
+  .seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+  select{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;color:var(--ink)}
+  .bar nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+  .bar nav a{font-size:13px;text-decoration:none;padding:6px 10px;border-radius:999px;color:var(--ink-2)}
+  .bar nav a:hover{background:var(--mist);color:var(--ink)}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+  .kpi{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow)}
+  .kpi h2{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 8px;letter-spacing:.02em}
+  .kpi .v{font-family:"Fraunces",Georgia,serif;font-size:36px;line-height:1.1;letter-spacing:-.01em}
+  .kpi .d{font-size:13px;margin-top:6px;color:var(--ink-2)}
+  .kpi .d .up{color:var(--deep);font-weight:600}.kpi .d .dn{color:var(--orange-ink);font-weight:600}
+  .kpi.alert{background:linear-gradient(180deg,#fff4ee,var(--glass));border-color:#f2c9b2}
+  .kpi.alert .v{color:var(--orange-ink)}
+  .kpi p.def{font-size:12px;color:var(--ink-2);margin:10px 0 0;border-top:1px dashed var(--line);padding-top:10px}
+
+  /* Panels */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .panel{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);min-width:0}
+  .panel.wide{grid-column:1/-1}
+  .panel h3{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+  .panel .sub{font-size:14px;color:var(--ink-2);margin:0 0 14px}
+  .insight{font-size:14px;background:var(--mist);border-left:3px solid var(--orange);padding:10px 14px;border-radius:0 10px 10px 0;margin:0 0 16px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2);margin:0 0 8px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .sw.tick{width:3px;height:14px;border-radius:1px}
+  .sw.ln{width:16px;height:0;border-top:2px dashed var(--orange);border-radius:0}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{font-family:inherit;fill:var(--ink-2);font-size:12px}
+  svg .lbl{fill:var(--ink);font-size:12.5px}
+  svg .val{fill:var(--ink);font-size:11.5px;font-weight:600}
+  svg .grid line{stroke:var(--line)}
+  details{margin-top:14px;font-size:13px}
+  summary{cursor:pointer;color:var(--deep);font-weight:600}
+  table{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:12px;color:var(--ink-2);font-weight:600}
+  .tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:8px 10px;border-radius:8px;
+    opacity:0;transition:opacity .12s;z-index:20;max-width:260px;line-height:1.4}
+
+  /* Methodology */
+  section.method{margin:28px 0 0}
+  .method .panel{display:grid;grid-template-columns:1fr 1fr;gap:8px 40px}
+  .method h3{grid-column:1/-1}
+  .method dl{margin:0}.method dt{font-weight:600;font-size:14px;margin-top:12px}
+  .method dd{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+  footer{padding:40px 0 60px;font-size:13px;color:var(--ink-2)}
+
+  @media (max-width:900px){.kpis{grid-template-columns:1fr 1fr}.grid,.method .panel{grid-template-columns:1fr}.bar{border-radius:20px}.bar nav{display:none}}
+  @media (max-width:520px){.kpis{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-
 <body>
-  <div class="page">
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><i></i>Synthetic data · FY2022–FY2024</span>
+    <h1>Who gets paid what at a Manhattan museum with a <em>$250M</em> operating budget</h1>
+    <p class="lede">A simulated compensation review of 850 employees per year: living-wage exposure, retention, pay structure, and how pay compares with the market. $250M is annual operating costs only.</p>
+    <div class="meta"><span><b>$250M</b> annual operating costs</span><span><b>850</b> employees / year</span><span><b>11</b> departments</span><span><b>7</b> job levels</span><span>Living-wage benchmark: <b>NYC, single adult</b></span></div>
+  </div>
+</header>
 
-    <header class="page-header">
-      <h1>Museum Compensation Analysis Dashboard</h1>
-      <p class="subtitle">
-        Simulated compensation review for a $250M Manhattan museum
-      </p>
-      <p class="meta">
-        Dataset: 850 employees per year | FY2022–FY2024 | Synthetic workforce model
-      </p>
-    </header>
+<div class="controls wrap" role="region" aria-label="Filters">
+  <div class="bar">
+    <label id="yrLbl">Fiscal year</label>
+    <div class="seg" role="group" aria-labelledby="yrLbl" id="years"></div>
+    <label for="dept">Department</label>
+    <select id="dept"><option value="all">All departments</option></select>
+    <nav aria-label="Sections"><a href="#dept-pay">Departments</a><a href="#ladder">Ladder</a><a href="#frontline">Frontline</a><a href="#market">Market</a><a href="#method">Method</a></nav>
+  </div>
+</div>
 
-    <section class="kpi-container">
-      <div class="kpi-card">
-        <h2>Retention Rate</h2>
-        <p id="retentionRate">--</p>
-        <span class="kpi-footnote">
-          KPI: % employees retained year-to-year<br>
-          Method: retainedNextYear flag in workforce dataset
-        </span>
-      </div>
+<main class="wrap">
+  <section class="kpis" aria-label="Key metrics">
+    <article class="kpi"><h2>Median salary</h2><div class="v" id="k-med">—</div><div class="d" id="k-med-d"></div>
+      <p class="def">Median annualized base salary for the current selection.</p></article>
+    <article class="kpi"><h2>Retention rate</h2><div class="v" id="k-ret">—</div><div class="d" id="k-ret-d"></div>
+      <p class="def">Share of employees still employed at the start of the next fiscal year.</p></article>
+    <article class="kpi alert"><h2>Paid below living wage</h2><div class="v" id="k-blw">—</div><div class="d" id="k-blw-d"></div>
+      <p class="def" id="k-blw-def">Annualized salary below the NYC living wage.</p></article>
+    <article class="kpi alert"><h2>Cost to close the gap</h2><div class="v" id="k-cost">—</div><div class="d" id="k-cost-d"></div>
+      <p class="def">Annual salary cost to raise everyone below the threshold to it. Excludes employer taxes and benefits.</p></article>
+  </section>
 
-      <div class="kpi-card">
-        <h2>% Below Living Wage</h2>
-        <p id="livingWagePercent">--</p>
-        <span class="kpi-footnote">
-          Benchmark: NYC living wage estimate<br>
-          Method: annualized salary compared to living wage threshold
-        </span>
-      </div>
-
-      <div class="kpi-card">
-        <h2>Living Wage Adjustment Cost</h2>
-        <p id="livingWageCost">--</p>
-        <span class="kpi-footnote">
-          Estimated payroll adjustment required to bring employees
-          below threshold to target wage level
-        </span>
-      </div>
+  <div class="grid">
+    <section class="panel wide" id="dept-pay" aria-labelledby="h-dept">
+      <h3 id="h-dept">Median salary by department</h3>
+      <p class="sub">Bars show internal median pay; ticks mark the market median for the same roles.</p>
+      <p class="insight" id="i-dept"></p>
+      <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>Internal median</span><span><i class="sw" style="background:var(--apricot)"></i>Frontline department</span><span><i class="sw tick" style="background:var(--ink)"></i>Market median</span><span><i class="sw ln"></i>Living wage</span></div>
+      <div id="c-dept" style="padding-top:22px"></div>
+      <details><summary>View as table</summary><div id="t-dept"></div></details>
     </section>
 
-    <section class="chart-row">
-      <div class="chart-card">
-        <h3>Median Salary by Department and Job Family Step</h3>
-        <canvas id="deptChart"></canvas>
-        <p class="chart-note">
-          KPI: median salary grouped by department and role architecture step
-          (for example Curatorial–IC3, Retail–IC2, Development–Manager).<br><br>
-          Method: employee salaries are grouped first by department, then by
-          job family step, and median pay is calculated for each segment.<br><br>
-          Deviation: each segment may be compared to a market benchmark median
-          or internal pay-band midpoint to show whether pay is above, within,
-          or below reference range.
-        </p>
-      </div>
-
-      <div class="chart-card">
-        <h3>Salary by Job Ladder Level</h3>
-        <canvas id="levelChart"></canvas>
-        <p class="chart-note">
-          Job architecture modeled using a generic global role framework.
-          Shows compensation distribution across contributor, management,
-          director, and executive levels.
-        </p>
-      </div>
+    <section class="panel" id="ladder" aria-labelledby="h-lad">
+      <h3 id="h-lad">Pay range by job level</h3>
+      <p class="sub">Bars span the middle 50% of salaries (25th–75th percentile); dots mark the median. Log scale, so executive pay doesn’t flatten the rest.</p>
+      <p class="insight" id="i-lad"></p>
+      <div id="c-lad"></div>
+      <details><summary>View as table</summary><div id="t-lad"></div></details>
     </section>
 
-    <section class="chart-row">
-      <div class="chart-card">
-        <h3>Frontline vs Non-Frontline Pay</h3>
-        <canvas id="frontlineChart"></canvas>
-        <p class="chart-note">
-          Frontline roles include visitor services, retail, and security.
-          Comparison highlights operational workforce compensation relative
-          to administrative and leadership staff.
-        </p>
-      </div>
-
-      <div class="chart-card">
-        <h3>Market Benchmark Variance</h3>
-        <canvas id="benchmarkChart"></canvas>
-        <p class="chart-note">
-          Variance calculated relative to generic compensation survey medians.<br><br>
-          Classification:
-          within market (±10%),
-          above market,
-          below market.
-        </p>
-      </div>
+    <section class="panel" id="frontline" aria-labelledby="h-fl">
+      <h3 id="h-fl">Frontline vs. non-frontline pay</h3>
+      <p class="sub">Frontline = Visitor Services, Retail, Security. Median salary by year.</p>
+      <p class="insight" id="i-fl"></p>
+      <div class="legend"><span><i class="sw" style="background:var(--orange)"></i>Frontline</span><span><i class="sw" style="background:var(--deep)"></i>Non-frontline</span><span><i class="sw ln"></i>Living wage</span></div>
+      <div id="c-fl"></div>
+      <details><summary>View as table</summary><div id="t-fl"></div></details>
     </section>
 
+    <section class="panel wide" id="market" aria-labelledby="h-mk">
+      <h3 id="h-mk">How pay compares with the market</h3>
+      <p class="sub">Share of employees in each department paid below, within (±10%, inclusive) or above the survey median for their role.</p>
+      <p class="insight" id="i-mk"></p>
+      <div class="legend"><span><i class="sw" style="background:var(--orange)"></i>Below market (&lt; −10%)</span><span><i class="sw" style="background:var(--sea)"></i>Within market</span><span><i class="sw" style="background:var(--deep)"></i>Above market (&gt; +10%)</span></div>
+      <div id="c-mk"></div>
+      <details><summary>View as table</summary><div id="t-mk"></div></details>
+    </section>
   </div>
 
-  <script src="dashboard.js"></script>
+  <section class="method" id="method" aria-labelledby="h-me">
+    <div class="panel">
+      <h3 id="h-me">Methodology &amp; definitions</h3>
+      <dl>
+        <dt>Data</dt><dd>Synthetic workforce of 850 employees per fiscal year, generated from a seeded model. No real employee data is used.</dd>
+        <dt>Living wage</dt><dd id="m-lw"></dd>
+        <dt>Cost to close the gap</dt><dd>Σ (living wage − salary) for every employee below the threshold. Salary only; employer payroll taxes and benefits are excluded.</dd>
+      </dl>
+      <dl>
+        <dt>Retention</dt><dd>An employee counts as retained if they are still employed at the start of the next fiscal year. FY2024 uses projected FY2025 status.</dd>
+        <dt>Market benchmark</dt><dd>Variance = (salary − market median) ÷ market median, compared with generic compensation survey medians by department and level. Within market means −10% to +10% inclusive.</dd>
+        <dt>Job levels</dt><dd>IC1–IC4 (individual contributors), Manager, Director, Executive. This is a generic leveling framework.</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">Built by Amanda Paccha · Part of the <a href="https://amandapacchacommunity.github.io/resume2026/portfolio.html">portfolio</a>. All figures are simulated for demonstration.</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+/* ---------- Synthetic data model (seeded, deterministic) ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(250);const gauss=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const YEARS=[2022,2023,2024];
+const LW={2022:24.50,2023:25.75,2024:27.00}; // assumed NYC living wage, $/hr, single adult
+const LWY=y=>LW[y]*2080;
+const LEVELS=["IC1","IC2","IC3","IC4","Manager","Director","Executive"];
+const BASE={IC1:44000,IC2:54000,IC3:67000,IC4:83000,Manager:98000,Director:138000,Executive:245000};
+// dept: [headcount, pay multiplier, market multiplier, level weights, frontline]
+const DEPTS={
+ "Visitor Services":[150,.80,1.08,[55,28,8,3,5,1,0],1],
+ "Security":[120,.88,1.05,[45,32,12,4,6,1,0],1],
+ "Retail":[60,.82,1.07,[50,30,10,3,6,1,0],1],
+ "Facilities":[70,.95,1.02,[25,30,22,10,10,3,0],0],
+ "Education":[70,.92,1.04,[18,30,28,12,9,3,0],0],
+ "Curatorial":[85,1.00,1.00,[8,22,30,20,10,8,2],0],
+ "Conservation":[40,1.05,.98,[6,18,32,24,12,7,1],0],
+ "Development":[75,1.08,1.00,[10,25,28,16,13,7,1],0],
+ "Finance & Admin":[80,1.10,.99,[8,24,30,16,13,7,2],0],
+ "Digital & IT":[60,1.14,1.03,[6,20,32,22,12,6,2],0],
+ "Executive Office":[40,1.20,.97,[0,8,14,14,20,28,16],0]
+};
+const DN=Object.keys(DEPTS);
+const pick=w=>{const s=w.reduce((a,b)=>a+b);let r=R()*s;for(let i=0;i<w.length;i++){if((r-=w[i])<0)return i}return w.length-1};
+const data=[];
+YEARS.forEach((y,yi)=>{const g=Math.pow(1.034,yi);
+  DN.forEach(d=>{const [n,m,mk,w,fl]=DEPTS[d];
+    for(let i=0;i<n;i++){const lv=LEVELS[pick(w)];
+      const sal=Math.round(BASE[lv]*m*g*Math.exp(gauss()*.09)/100)*100;
+      const mkt=BASE[lv]*m*mk*g*(1+gauss()*.015);
+      const below=sal<LWY(y);
+      const p=fl?(below?.70:.80):(below?.78:.89);
+      data.push({y,d,lv,sal,mkt,fl:!!fl,ret:R()<p});
+    }});
+});
+
+/* ---------- Helpers ---------- */
+const $=s=>document.querySelector(s);
+const q=(a,p)=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
+const med=a=>q(a,.5);
+const $k=v=>"$"+Math.round(v/1000)+"K";
+const $f=v=>"$"+Math.round(v).toLocaleString();
+const $m=v=>v>=1e6?"$"+(v/1e6).toFixed(2)+"M":"$"+Math.round(v/1000)+"K";
+const pct=v=>(v*100).toFixed(1)+"%";
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e}
+const tip=$("#tip");
+function hover(node,html){node.addEventListener("mousemove",e=>{tip.innerHTML=html;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";tip.style.top=e.clientY+14+"px"});node.addEventListener("mouseleave",()=>tip.style.opacity=0)}
+function table(target,head,rows){$(target).innerHTML="<table><thead><tr>"+head.map(h=>`<th scope="col">${h}</th>`).join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row" style="text-align:left;font-weight:500;color:var(--ink)">${c}</th>`).join("")+"</tr>").join("")+"</tbody></table>"}
+function svg(target,w,h,label){const c=$(target);c.innerHTML="";return el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":label},c)}
+const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p};
+
+/* ---------- State ---------- */
+let YEAR=2024,DEPT="all";
+const yb=$("#years");
+YEARS.forEach(y=>{const b=document.createElement("button");b.textContent="FY"+y;b.setAttribute("aria-pressed",y===YEAR);b.onclick=()=>{YEAR=y;[...yb.children].forEach(c=>c.setAttribute("aria-pressed",c===b));render()};yb.appendChild(b)});
+DN.forEach(d=>$("#dept").add(new Option(d,d)));
+$("#dept").onchange=e=>{DEPT=e.target.value;render()};
+$("#m-lw").textContent=`Assumed NYC living wage for a single adult working full time (2,080 hrs): ${YEARS.map(y=>`FY${y} $${LW[y].toFixed(2)}/hr (${$f(LWY(y))})`).join(", ")}. Update these to the current MIT Living Wage figures before publishing.`;
+
+/* ---------- Render ---------- */
+function render(){
+  const sel=(y,d=DEPT)=>data.filter(r=>r.y===y&&(d==="all"||r.d===d));
+  const cur=sel(YEAR),prev=sel(YEAR-1),lw=LWY(YEAR);
+  const stats=rs=>{const b=rs.filter(r=>r.sal<lwFor(rs));return{med:med(rs.map(r=>r.sal)),ret:rs.filter(r=>r.ret).length/rs.length,blw:b.length/rs.length,n:b.length,cost:b.reduce((s,r)=>s+lwFor(rs)-r.sal,0)}};
+  const lwFor=rs=>LWY(rs[0].y);
+  const s=stats(cur),p=prev.length?stats(prev):null;
+  const delta=(a,b,fmt,goodUp)=>{if(b==null)return'<span>First year in the dataset</span>';const dd=a-b,up=dd>=0,good=goodUp?up:!up;return`<span class="${good?"up":"dn"}">${up?"▲":"▼"} ${fmt(Math.abs(dd))}</span> vs FY${YEAR-1}`};
+  $("#k-med").textContent=$k(s.med);$("#k-med-d").innerHTML=delta(s.med,p&&p.med,$k,true);
+  $("#k-ret").textContent=pct(s.ret);$("#k-ret-d").innerHTML=delta(s.ret,p&&p.ret,v=>(v*100).toFixed(1)+" pts",true);
+  $("#k-blw").textContent=pct(s.blw);$("#k-blw-d").innerHTML=`${s.n} people · `+delta(s.blw,p&&p.blw,v=>(v*100).toFixed(1)+" pts",false);
+  $("#k-blw-def").textContent=`Annualized salary below the NYC living wage of ${$f(lw)} ($${LW[YEAR].toFixed(2)}/hr).`;
+  $("#k-cost").textContent=$m(s.cost);$("#k-cost-d").innerHTML=`Avg ${s.n?$f(s.cost/s.n):"$0"} per person · per year`;
+
+  /* Department bars (always all departments; selected one highlighted) */
+  const all=data.filter(r=>r.y===YEAR);
+  const dep=DN.map(d=>{const rs=all.filter(r=>r.d===d);return{d,m:med(rs.map(r=>r.sal)),mk:med(rs.map(r=>r.mkt)),fl:rs[0].fl,n:rs.length}}).sort((a,b)=>a.m-b.m);
+  {const W=1100,rowH=30,L=150,Rm=70,H=dep.length*rowH+34,max=Math.ceil(Math.max(...dep.map(x=>Math.max(x.m,x.mk)))*1.08/20000)*20000;
+   const sx=v=>L+(v/max)*(W-L-Rm);const s=svg("#c-dept",W,H,`Median salary by department, FY${YEAR}`);
+   const g=el("g",{class:"grid"},s);for(let t=0;t<=max;t+=20000){el("line",{x1:sx(t),x2:sx(t),y1:0,y2:H-24},g);el("text",{x:sx(t),y:H-6,"text-anchor":"middle"},s).textContent=$k(t)}
+   dep.forEach((x,i)=>{const y=i*rowH+4,dim=DEPT!=="all"&&DEPT!==x.d;const grp=el("g",{opacity:dim?.35:1},s);
+     el("text",{x:L-10,y:y+15,"text-anchor":"end",class:"lbl"},grp).textContent=x.d;
+     const b=el("rect",{x:L,y,width:sx(x.m)-L,height:rowH-10,rx:5,fill:x.fl?"var(--apricot)":"var(--teal)"},grp);
+     el("rect",{x:sx(x.mk)-1.5,y:y-3,width:3,height:rowH-4,rx:1,fill:"var(--ink)"},grp);
+     el("text",{x:Math.max(sx(x.m),sx(x.mk))+8,y:y+15,class:"val"},grp).textContent=$k(x.m);
+     hover(b,`<b>${x.d}</b><br>Median ${$f(x.m)}<br>Market ${$f(x.mk)} (${((x.m/x.mk-1)*100).toFixed(1)}%)<br>${x.n} employees`)});
+   el("line",{x1:sx(lw),x2:sx(lw),y1:-4,y2:H-24,stroke:"var(--orange)","stroke-width":2,"stroke-dasharray":"5 4"},s);
+   el("text",{x:sx(lw)+5,y:-8,fill:"var(--orange-ink)","font-weight":600},s).textContent="Living wage "+$k(lw);
+   table("#t-dept",["Department","Median","Market median","Variance","Headcount"],dep.slice().reverse().map(x=>[x.d,$f(x.m),$f(x.mk),((x.m/x.mk-1)*100).toFixed(1)+"%",x.n]));
+   const gap=dep.filter(x=>x.fl),lo=dep[0],hi=dep[dep.length-1];
+   const v=lo.m/lo.mk-1,fb=gap.filter(x=>x.m<x.mk).length;
+   $("#i-dept").innerHTML=`<b>${lo.d}</b> has the lowest median pay (${$k(lo.m)}, ${Math.abs(v*100).toFixed(0)}% ${v<0?"below":"above"} market). ${fb===gap.length?"All three frontline departments are":fb===1?"Only 1 of 3 frontline departments is":fb?fb+" of 3 frontline departments are":"No frontline department is"} paid below the market median, yet ${gap.filter(x=>x.m<lw).length} of 3 have a median under the living wage. <b>${hi.d}</b> leads at ${$k(hi.m)}.`;
+  }
+
+  /* Ladder: IQR range bars */
+  {const lv=LEVELS.map(l=>{const a=cur.filter(r=>r.lv===l).map(r=>r.sal);return{l,n:a.length,p25:q(a,.25),m:med(a),p75:q(a,.75),mn:Math.min(...a),mx:Math.max(...a)}}).filter(x=>x.n);
+   const W=540,rowH=36,L=78,Rm=20,H=lv.length*rowH+30,lo=Math.log(25000),hi=Math.log(400000);
+   const sx=v=>L+(Math.log(v)-lo)/(hi-lo)*(W-L-Rm);const s=svg("#c-lad",W,H,`Salary range by job level, FY${YEAR} (log scale)`);
+   const g=el("g",{class:"grid"},s);[25e3,50e3,100e3,200e3,400e3].forEach(t=>{el("line",{x1:sx(t),x2:sx(t),y1:0,y2:H-22},g);el("text",{x:sx(t),y:H-4,"text-anchor":"middle"},s).textContent=$k(t)});
+   lv.forEach((x,i)=>{const y=i*rowH+6;el("text",{x:L-10,y:y+15,"text-anchor":"end",class:"lbl"},s).textContent=x.l;
+     const b=el("rect",{x:sx(x.p25),y:y+2,width:Math.max(3,sx(x.p75)-sx(x.p25)),height:18,rx:9,fill:"var(--sea)"},s);
+     el("circle",{cx:sx(x.m),cy:y+11,r:6,fill:"var(--deep)",stroke:"#fff","stroke-width":2},s);
+     hover(b,`<b>${x.l}</b> · ${x.n} people<br>25th pct ${$f(x.p25)}<br>Median ${$f(x.m)}<br>75th pct ${$f(x.p75)}`)});
+   el("line",{x1:sx(lw),x2:sx(lw),y1:0,y2:H-22,stroke:"var(--orange)","stroke-width":2,"stroke-dasharray":"5 4"},s);
+   table("#t-lad",["Level","n","25th pct","Median","75th pct"],lv.map(x=>[x.l,x.n,$f(x.p25),$f(x.m),$f(x.p75)]));
+   const ic1=lv.find(x=>x.l==="IC1");
+   $("#i-lad").innerHTML=ic1?`Half of IC1 staff earn ${$k(ic1.p25)}–${$k(ic1.p75)}; the living wage line (${$k(lw)}) runs through this band.`:`No entry-level (IC1) roles in this selection.`;
+  }
+
+  /* Frontline vs non-frontline by year */
+  {const rows=YEARS.map(y=>{const rs=data.filter(r=>r.y===y);return{y,f:med(rs.filter(r=>r.fl).map(r=>r.sal)),n:med(rs.filter(r=>!r.fl).map(r=>r.sal)),lw:LWY(y)}});
+   const W=540,H=280,L=50,B=34,T=14,max=nice(Math.max(...rows.map(r=>r.n))*1.12),sy=v=>T+(1-v/max)*(H-T-B),gw=(W-L)/3,bw=46;
+   const s=svg("#c-fl",W,H,"Median frontline vs non-frontline salary by year");
+   const g=el("g",{class:"grid"},s);for(let t=0;t<=max;t+=max/4){el("line",{x1:L,x2:W,y1:sy(t),y2:sy(t)},g);el("text",{x:L-8,y:sy(t)+4,"text-anchor":"end"},s).textContent=$k(t)}
+   rows.forEach((r,i)=>{const cx=L+gw*i+gw/2,on=r.y===YEAR;const grp=el("g",{opacity:on?1:.45},s);
+     [[r.f,"var(--orange)","Frontline",-bw-3],[r.n,"var(--deep)","Non-frontline",3]].forEach(([v,c,nm,dx])=>{
+       const b=el("rect",{x:cx+dx,y:sy(v),width:bw,height:sy(0)-sy(v),rx:6,fill:c},grp);
+       el("text",{x:cx+dx+bw/2,y:sy(v)-6,"text-anchor":"middle",class:"val"},grp).textContent=$k(v);
+       hover(b,`<b>${nm}, FY${r.y}</b><br>Median ${$f(v)}`)});
+     el("line",{x1:cx-bw-14,x2:cx+bw+14,y1:sy(r.lw),y2:sy(r.lw),stroke:"var(--orange)","stroke-width":2,"stroke-dasharray":"5 4"},grp);
+     el("text",{x:cx,y:H-10,"text-anchor":"middle",class:"lbl","font-weight":on?700:400},s).textContent="FY"+r.y});
+   table("#t-fl",["Year","Frontline","Non-frontline","Gap","Living wage"],rows.map(r=>["FY"+r.y,$f(r.f),$f(r.n),$f(r.n-r.f),$f(r.lw)]));
+   const r=rows.find(r=>r.y===YEAR);
+   $("#i-fl").innerHTML=`In FY${YEAR} the median frontline worker earns <b>${$k(r.f)}</b>, which is ${((1-r.f/r.n)*100).toFixed(0)}% less than non-frontline staff and ${r.f<r.lw?`<b>${$f(r.lw-r.f)} below</b>`:`${$f(r.f-r.lw)} above`} the living wage.`;
+  }
+
+  /* Market variance: 100% stacked */
+  {const rows=DN.map(d=>{const rs=all.filter(r=>r.d===d),v=rs.map(r=>r.sal/r.mkt-1);const b=v.filter(x=>x<-.10).length/v.length,a=v.filter(x=>x>.10).length/v.length;return{d,b,w:1-a-b,a}}).sort((x,y)=>y.b-x.b);
+   const W=1100,rowH=28,L=150,H=rows.length*rowH+26,sx=v=>L+v*(W-L-10);const s=svg("#c-mk",W,H,`Market variance by department, FY${YEAR}`);
+   rows.forEach((r,i)=>{const y=i*rowH,dim=DEPT!=="all"&&DEPT!==r.d;const grp=el("g",{opacity:dim?.35:1},s);
+     el("text",{x:L-10,y:y+14,"text-anchor":"end",class:"lbl"},grp).textContent=r.d;let x0=0;
+     [[r.b,"var(--orange)","Below market","#fff"],[r.w,"var(--sea)","Within market","var(--ink)"],[r.a,"var(--deep)","Above market","#fff"]].forEach(([v,c,nm,tc])=>{
+       if(v<=0)return;const b=el("rect",{x:sx(x0)+1,y,width:Math.max(0,sx(x0+v)-sx(x0)-2),height:rowH-8,rx:4,fill:c},grp);
+       if(v>.07)el("text",{x:sx(x0+v/2),y:y+14,"text-anchor":"middle",style:`fill:${tc};font-size:11.5px;font-weight:600`},grp).textContent=Math.round(v*100)+"%";
+       hover(b,`<b>${r.d}</b><br>${nm}: ${pct(v)}`);x0+=v})});
+   [0,.25,.5,.75,1].forEach(t=>el("text",{x:sx(t),y:H-4,"text-anchor":"middle"},s).textContent=t*100+"%");
+   table("#t-mk",["Department","Below","Within","Above"],rows.map(r=>[r.d,pct(r.b),pct(r.w),pct(r.a)]));
+   const tot=all.filter(r=>r.sal/r.mkt-1<-.10).length/all.length;
+   $("#i-mk").innerHTML=`${pct(tot)} of all staff are paid more than 10% below market. The gap is concentrated in <b>${rows[0].d}</b> (${Math.round(rows[0].b*100)}%) and <b>${rows[1].d}</b> (${Math.round(rows[1].b*100)}%).`;
+  }
+}
+render();
+})();
+</script>
 </body>
 </html>
