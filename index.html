@@ -193,7 +193,7 @@
     <div class="panel">
       <h3 id="h-me">Methodology &amp; definitions</h3>
       <dl>
-        <dt>Data</dt><dd>Synthetic workforce of 850 employees per fiscal year, generated from a seeded model. No real employee data is used.</dd>
+        <dt>Data</dt><dd>Synthetic workforce of 850 employees per fiscal year, generated from a seeded model. No real employee data is used. Pay levels are calibrated to recent NYC museum union contracts, which set frontline minimums of roughly $21–26/hr.</dd>
         <dt>Living wage</dt><dd id="m-lw"></dd>
         <dt>Cost to close the gap</dt><dd>Σ (living wage − salary) for every employee below the threshold. Salary only; employer payroll taxes and benefits are excluded.</dd>
       </dl>
@@ -218,7 +218,7 @@ const YEARS=[2022,2023,2024];
 const LW={2022:34.30,2023:35.61,2024:36.96}; // MIT Living Wage, New York County, 1 adult 0 children ($38.21, 2026 release), deflated by NY-area CPI-U annual averages
 const LWY=y=>LW[y]*2080;
 const LEVELS=["IC1","IC2","IC3","IC4","Manager","Director","Executive"];
-const BASE={IC1:44000,IC2:54000,IC3:67000,IC4:83000,Manager:98000,Director:138000,Executive:245000};
+const BASE={IC1:56000,IC2:65000,IC3:80000,IC4:98000,Manager:116000,Director:160000,Executive:285000}; // FY2022 base, calibrated to NYC museum union minimums (frontline ~$22–26/hr by FY2024)
 // dept: [headcount, pay multiplier, market multiplier, level weights, frontline]
 const DEPTS={
  "Visitor Services":[150,.80,1.08,[55,28,8,3,5,1,0],1],
@@ -302,7 +302,7 @@ function render(){
    table("#t-dept",["Department","Median","Market median","Variance","Headcount"],dep.slice().reverse().map(x=>[x.d,$f(x.m),$f(x.mk),((x.m/x.mk-1)*100).toFixed(1)+"%",x.n]));
    const gap=dep.filter(x=>x.fl),lo=dep[0],hi=dep[dep.length-1];
    const v=lo.m/lo.mk-1,fb=gap.filter(x=>x.m<x.mk).length;
-   $("#i-dept").innerHTML=`<b>${lo.d}</b> has the lowest median pay (${$k(lo.m)}, ${Math.abs(v*100).toFixed(0)}% ${v<0?"below":"above"} market). ${fb===gap.length?"All three frontline departments are":fb===1?"Only 1 of 3 frontline departments is":fb?fb+" of 3 frontline departments are":"No frontline department is"} paid below the market median, yet ${gap.filter(x=>x.m<lw).length} of 3 have a median under the living wage. <b>${hi.d}</b> leads at ${$k(hi.m)}.`;
+   $("#i-dept").innerHTML=`<b>${lo.d}</b> has the lowest median pay (${$k(lo.m)}, ${Math.abs(v)<.005?"in line with":Math.abs(v*100).toFixed(0)+"% "+(v<0?"below":"above")} market). ${fb===gap.length?"All three frontline departments are":fb===1?"Only 1 of 3 frontline departments is":fb?fb+" of 3 frontline departments are":"No frontline department is"} paid below the market median, yet ${gap.filter(x=>x.m<lw).length} of 3 have a median under the living wage. <b>${hi.d}</b> leads at ${$k(hi.m)}.`;
   }
 
   /* Ladder: IQR range bars */
@@ -324,9 +324,9 @@ function render(){
 
   /* Frontline vs non-frontline by year */
   {const rows=YEARS.map(y=>{const rs=data.filter(r=>r.y===y);return{y,f:med(rs.filter(r=>r.fl).map(r=>r.sal)),n:med(rs.filter(r=>!r.fl).map(r=>r.sal)),lw:LWY(y)}});
-   const W=540,H=280,L=50,B=34,T=14,max=nice(Math.max(...rows.map(r=>r.n))*1.12),sy=v=>T+(1-v/max)*(H-T-B),gw=(W-L)/3,bw=46;
+   const W=540,H=280,L=50,B=34,T=14,max=Math.ceil(Math.max(...rows.map(r=>r.n))*1.12/25000)*25000,sy=v=>T+(1-v/max)*(H-T-B),gw=(W-L)/3,bw=46;
    const s=svg("#c-fl",W,H,"Median frontline vs non-frontline salary by year");
-   const g=el("g",{class:"grid"},s);for(let t=0;t<=max;t+=max/4){el("line",{x1:L,x2:W,y1:sy(t),y2:sy(t)},g);el("text",{x:L-8,y:sy(t)+4,"text-anchor":"end"},s).textContent=$k(t)}
+   const g=el("g",{class:"grid"},s);for(let t=0;t<=max;t+=25000){el("line",{x1:L,x2:W,y1:sy(t),y2:sy(t)},g);el("text",{x:L-8,y:sy(t)+4,"text-anchor":"end"},s).textContent=$k(t)}
    rows.forEach((r,i)=>{const cx=L+gw*i+gw/2,on=r.y===YEAR;const grp=el("g",{opacity:on?1:.45},s);
      [[r.f,"var(--orange)","Frontline",-bw-3],[r.n,"var(--deep)","Non-frontline",3]].forEach(([v,c,nm,dx])=>{
        const b=el("rect",{x:cx+dx,y:sy(v),width:bw,height:sy(0)-sy(v),rx:7,fill:c},grp);
